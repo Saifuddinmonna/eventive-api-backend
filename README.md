@@ -2,15 +2,13 @@
 
 > **Event & Ticket Booking Platform** – a modular backend for managing community events, ticket reservations with seat-count inventory, and role-based event organization.
 
-| | |
+| **Item** | **Link** |
 | :-- | :-- |
-| **Live API** | `https://eventive-api-backend.vercel.app`  |
-| **GitHub Repo** | `https://github.com/Saifuddinmonna/eventive-api-backend` |
-| **Interview Video** | `https://drive.google.com/...`  |
+| **Live API** | [https://eventive-api-backend.vercel.app](https://eventive-api-backend.vercel.app) |
+| **GitHub Repo** | [GitHub Repository](https://github.com/Saifuddinmonna/eventive-api-backend) |
+| **Interview Video** | [Watch Interview Video](https://drive.google.com/...) |
 
 Base path of every endpoint: **`/api/v1`**
-
----
 
 ## 📌 Overview
 
