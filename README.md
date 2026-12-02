@@ -333,8 +333,8 @@ Rules, in order: booking exists (`404`) → belongs to the caller (`403`) → no
 
 | Interview | Topic | Video Link |
 |---|---|---|
-| Interview Video 1 | SQL Injection & Parameterized Queries | [Watch Video 1](https://drive.google.com/file/d/1qpD8q7LDusC6fJGhVn_ib_SHM-j3rS96/view?usp=sharing) |
-| Interview Video 2 | Database Connection Pooling | [Watch Video 2](https://drive.google.com/file/d/1szAbtD22sOx0qwvaqmajRX2iBLmyBObs/view?usp=sharing) |
+| Interview Video 1 | SQL Injection & Parameterized Queries | [https://drive.google.com/file/d/1qpD8q7LDusC6fJGhVn_ib_SHM-j3rS96/view?usp=sharing](https://drive.google.com/file/d/1qpD8q7LDusC6fJGhVn_ib_SHM-j3rS96/view?usp=sharing) |
+| Interview Video 2 | Database Connection Pooling | [https://drive.google.com/file/d/1szAbtD22sOx0qwvaqmajRX2iBLmyBObs/view?usp=sharing](https://drive.google.com/file/d/1szAbtD22sOx0qwvaqmajRX2iBLmyBObs/view?usp=sharing) |
 
 ## 📄 License
 
