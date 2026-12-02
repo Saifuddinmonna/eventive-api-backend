@@ -5,10 +5,11 @@
 | **Item** | **Link** |
 | :-- | :-- |
 | **Live API** | [https://eventive-api-backend.vercel.app](https://eventive-api-backend.vercel.app) |
-| **GitHub Repo** | [GitHub Repository](https://github.com/Saifuddinmonna/eventive-api-backend) |
+| **GitHub Repo** | [https://github.com/Saifuddinmonna/eventive-api-backend](https://github.com/Saifuddinmonna/eventive-api-backend) |
 | **Interview Video** | [Watch Interview Video](https://drive.google.com/...) |
 
 Base path of every endpoint: **`/api/v1`**
+
 
 ## 📌 Overview
 
