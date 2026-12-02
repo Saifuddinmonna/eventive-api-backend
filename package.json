@@ -11,9 +11,9 @@
     "db:init": "tsx src/scripts/init-db.ts",
     "test:smoke": "node tests/smoke.test.mjs"
   },
-  "engines": {
-    "node": ">=22"
-  },
+ "engines": {
+  "node": "22.x"
+},
   "keywords": [
     "express",
     "typescript",

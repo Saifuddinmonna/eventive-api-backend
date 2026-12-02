@@ -1,3 +1,4 @@
+/// <reference types="node" />
 // Env variable load kora
 import dotenv from "dotenv";
 

@@ -1,3 +1,5 @@
+/// <reference path="./types/express.d.ts" />
+
 // Express app setup
 import cors from "cors";
 import express, { type Express } from "express";
