@@ -1,10 +1,11 @@
+// Custom error class
 export interface FieldError {
   field: string;
   message: string;
 }
 
-/** Operational error */
 export class AppError extends Error {
+  // HTTP status code
   public readonly statusCode: number;
   public readonly errors?: FieldError[];
 

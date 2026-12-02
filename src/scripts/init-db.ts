@@ -1,8 +1,13 @@
+// Database table creation
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { pool } from "../config/db";
+import { Pool } from "pg";
+import { env } from "../config/env";
 
-/** Convenience script: applies schema.sql to the database in DATABASE_URL. */
+// Direct connection for schema
+const pool = new Pool({ connectionString: env.DATABASE_URL });
+
+// Running schema file
 const run = async (): Promise<void> => {
   const schemaPath = join(__dirname, "..", "..", "schema.sql");
   const sql = readFileSync(schemaPath, "utf8");

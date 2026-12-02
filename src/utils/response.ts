@@ -1,3 +1,4 @@
+// Common response helper
 import type { Response } from "express";
 
 export const sendSuccess = <T>(res: Response, statusCode: number, message: string, data: T): Response =>

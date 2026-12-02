@@ -1,8 +1,10 @@
+// Shared validation rules
 import { z } from "zod";
 
-const MAX_INT = 2_147_483_647; // PostgreSQL INTEGER upper bound
+// Maximum integer value
+const MAX_INT = 2_147_483_647;
 
-/** Required, trimmed, non-empty string with a clear error for missing / wrong-type values. */
+// Required text field
 export const requiredString = (label: string, max: number) =>
   z
     .string({ error: `${label} is required and must be a string` })
@@ -10,7 +12,7 @@ export const requiredString = (label: string, max: number) =>
     .min(1, `${label} must not be empty`)
     .max(max, `${label} must be at most ${max} characters`);
 
-/** Integer >= 1. */
+// Positive whole number
 export const positiveInt = (label: string) =>
   z
     .number({ error: `${label} is required and must be a number` })
@@ -18,7 +20,7 @@ export const positiveInt = (label: string) =>
     .min(1, "Must be at least 1")
     .max(MAX_INT, `${label} is too large`);
 
-/** Number >= 0 with at most two decimal places (matches NUMERIC(10,2)). */
+// Price with decimals
 export const priceNumber = z
   .number({ error: "price is required and must be a number" })
   .min(0, "price must be 0 or greater")
@@ -27,9 +29,10 @@ export const priceNumber = z
     message: "price must have at most 2 decimal places",
   });
 
+// ISO date pattern
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/i;
 
-/** ISO-8601 date or date-time string, converted to a Date. */
+// Date string conversion
 export const dateTimeString = z
   .string({ error: "date is required and must be an ISO date string" })
   .trim()
@@ -38,7 +41,7 @@ export const dateTimeString = z
   })
   .transform((value) => new Date(value));
 
-/** `:id` path parameter – a positive integer that fits in a PostgreSQL INTEGER. */
+// Id param checking
 export const idParamSchema = z.object({
   id: z
     .string()
@@ -46,5 +49,5 @@ export const idParamSchema = z.object({
     .refine((value) => Number(value) <= MAX_INT, { message: "id is too large" }),
 });
 
-/** Converts an already-validated `:id` path parameter to a number. */
+// String to number
 export const toId = (raw: string | string[] | undefined): number => Number(Array.isArray(raw) ? raw[0] : raw);
