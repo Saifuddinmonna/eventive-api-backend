@@ -6,11 +6,23 @@
 | :-- | :-- |
 | **Live API** | [https://eventive-api-backend.vercel.app](https://eventive-api-backend.vercel.app) |
 | **GitHub Repo** | [https://github.com/Saifuddinmonna/eventive-api-backend](https://github.com/Saifuddinmonna/eventive-api-backend) |
-| **Interview Video 1** | 1 [SQL Injection & Parameterized Queries](https://drive.google.com/file/d/1qpD8q7LDusC6fJGhVn_ib_SHM-j3rS96/view?usp=sharing) |
-| **Interview Video 2** | 1 [Database Connection Pooling](https://drive.google.com/file/d/1szAbtD22sOx0qwvaqmajRX2iBLmyBObs/view?usp=sharing) |
+| **Interview Video 1** | [SQL Injection & Parameterized Queries](https://drive.google.com/file/d/1qpD8q7LDusC6fJGhVn_ib_SHM-j3rS96/view?usp=sharing) |
+| **Interview Video 2** | [Database Connection Pooling](https://drive.google.com/file/d/1szAbtD22sOx0qwvaqmajRX2iBLmyBObs/view?usp=sharing) |
 
 Base path of every endpoint: **`/api/v1`**
 
+## 📑 Table of Contents
+
+- [Overview](#-overview)
+- [Tech Stack](#️-tech-stack)
+- [Architecture](#️-architecture)
+- [Setup & Run Locally](#-setup--run-locally)
+- [Database](#️-database)
+- [Authentication](#-authentication)
+- [Response Format & Status Codes](#-response-format--status-codes)
+- [API Endpoints (10)](#-api-endpoints-10)
+- [Deployment](#️-deployment)
+- [Testing](#-testing)
 
 ## 📌 Overview
 
@@ -24,7 +36,7 @@ EventHive lets **organizers** publish events and **attendees** book tickets for 
 
 | Technology | Usage |
 | :-- | :-- |
-| Node.js 22 / 24 (LTS) | Runtime |
+| Node.js 22 / 24 (LTS) | Runtime (`engines` in `package.json` is set to `24.x` for deployment) |
 | TypeScript (strict mode) | Language |
 | Express 5 | HTTP framework (async errors are forwarded to the error middleware automatically) |
 | PostgreSQL + `pg` (`Pool`) | Database, **raw parameterized SQL only – no ORM** |
@@ -83,7 +95,7 @@ route → controller → service → repository → PostgreSQL
 
 ## 🚀 Setup & Run Locally
 
-**Requirements:** Node.js 22 or 24, a PostgreSQL database.
+**Requirements:** Node.js 22 or 24, a PostgreSQL database (local PostgreSQL or a free NeonDB / Supabase database).
 
 ```bash
 # 1. Install dependencies
@@ -99,6 +111,9 @@ npm run db:init
 # 4. Start in development mode (auto-reload)
 npm run dev
 
+# Type check only
+npm run typecheck
+
 # Production build
 npm run build
 npm start
@@ -107,24 +122,25 @@ npm start
 ### Environment variables (`.env.example`)
 
 ```env
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/eventhive
-DATABASE_URL_POOLED=
+# Direct connection string
+DATABASE_URL=postgresql://user:password@ep-xxxx.region.aws.neon.tech/neondb?sslmode=require
+# Pooled connection string (optional)
+DATABASE_URL_POOLED=postgresql://user:password@ep-xxxx-pooler.region.aws.neon.tech/neondb?sslmode=require
+# JWT secret key
 JWT_SECRET=change_this_to_a_long_random_secret
+# Token expire time
 JWT_EXPIRES_IN=7d
+# Server port number
 PORT=5000
 ```
 
-`DATABASE_URL` (direct connection) is required and is used for `npm run db:init`. `DATABASE_URL_POOLED` is optional: with Neon, put the `-pooler` connection string there and the API will use it at runtime; when it is empty the API uses `DATABASE_URL`.
-
-### Run the end-to-end smoke test
-
-With the server running:
-
-```bash
-BASE_URL=http://localhost:5000 npm run test:smoke
-```
-
-It exercises all 10 endpoints, including error cases, seat inventory, cascade delete and a concurrent "last seat" race.
+| Variable | Required | Description |
+| :-- | :-: | :-- |
+| `DATABASE_URL` | ✅ | Direct PostgreSQL connection string. Used by `npm run db:init`. For a local database use e.g. `postgresql://postgres:postgres@localhost:5432/eventhive`. |
+| `DATABASE_URL_POOLED` | ❌ | With Neon, put the `-pooler` connection string here and the API will use it at runtime. When empty, the API uses `DATABASE_URL`. |
+| `JWT_SECRET` | ✅ | Secret used to sign and verify tokens. |
+| `JWT_EXPIRES_IN` | ❌ | Token lifetime, default `7d`. |
+| `PORT` | ❌ | Server port, default `5000`. |
 
 ## 🗄️ Database
 
@@ -147,11 +163,15 @@ Full DDL (with `CHECK`, `UNIQUE`, `NOT NULL` and foreign-key constraints) is in 
 - Missing / malformed / expired / invalid token → `401`. Valid token, wrong role → `403`.
 - For `:id` routes the order is: validate id (`400`) → resource exists (`404`) → ownership (`403`).
 
-## 📦 Response format
+## 📦 Response Format & Status Codes
+
+Success:
 
 ```json
 { "success": true, "message": "Operation description", "data": {} }
 ```
+
+Error:
 
 ```json
 {
@@ -161,8 +181,21 @@ Full DDL (with `CHECK`, `UNIQUE`, `NOT NULL` and foreign-key constraints) is in 
 }
 ```
 
+Business-rule failures return a clear `message` (for example `"Insufficient available seats for this event"`), and the `errors` array is only present for validation errors.
+
 `NUMERIC` values (`price`, `total_price`) are returned as strings with two decimals, e.g. `"1500.00"`.
 Stack traces and raw SQL errors are never exposed.
+
+| Status | Meaning in this API |
+| :-: | :-- |
+| `200` | Successful `GET`, `PATCH`, `DELETE` |
+| `201` | Successful `POST` that creates a resource (signup, create event, book tickets) |
+| `400` | Validation failure, invalid id, sold-out / insufficient seats, booking or cancelling for an event that already started, `total_seats` lower than tickets sold, deleting an event that has confirmed bookings |
+| `401` | Missing, malformed, expired or invalid token; wrong email or password |
+| `403` | Valid token but wrong role, organizer booking their own event, or touching another user's resource |
+| `404` | Event or booking not found, unknown route |
+| `409` | Email already registered, booking already cancelled |
+| `500` | Unexpected server or database failure |
 
 ---
 
@@ -183,10 +216,17 @@ Stack traces and raw SQL errors are never exposed.
 
 ### 1. User Registration — `POST /api/v1/auth/signup`
 
-Request (`role` optional, defaults to `attendee`):
+Public. `role` is optional and defaults to `attendee`. Only `attendee` and `organizer` are accepted.
+
+Request:
 
 ```json
-{ "name": "Sarah Connor", "email": "sarah@eventhive.com", "password": "securePassword123", "role": "organizer" }
+{
+  "name": "Sarah Connor",
+  "email": "sarah@eventhive.com",
+  "password": "securePassword123",
+  "role": "organizer"
+}
 ```
 
 `201 Created`:
@@ -196,8 +236,12 @@ Request (`role` optional, defaults to `attendee`):
   "success": true,
   "message": "User registered successfully",
   "data": {
-    "id": 1, "name": "Sarah Connor", "email": "sarah@eventhive.com", "role": "organizer",
-    "created_at": "2026-11-15T09:00:00.000Z", "updated_at": "2026-11-15T09:00:00.000Z"
+    "id": 1,
+    "name": "Sarah Connor",
+    "email": "sarah@eventhive.com",
+    "role": "organizer",
+    "created_at": "2026-11-15T09:00:00.000Z",
+    "updated_at": "2026-11-15T09:00:00.000Z"
   }
 }
 ```
@@ -205,6 +249,10 @@ Request (`role` optional, defaults to `attendee`):
 Errors: `400` validation · `409` email already registered
 
 ### 2. User Login — `POST /api/v1/auth/login`
+
+Public.
+
+Request:
 
 ```json
 { "email": "sarah@eventhive.com", "password": "securePassword123" }
@@ -227,7 +275,9 @@ Errors: `400` validation · `401` invalid email or password (same message for bo
 
 ### 3. Create Event — `POST /api/v1/events`
 
-Headers: `Authorization: Bearer <JWT_TOKEN>` · Organizer only. `organizer_id` is taken from the token; `available_seats = total_seats`.
+Organizer only. Header: `Authorization: Bearer <JWT_TOKEN>`. `organizer_id` is taken from the token (never from the body) and `available_seats = total_seats`.
+
+Request:
 
 ```json
 {
@@ -241,29 +291,96 @@ Headers: `Authorization: Bearer <JWT_TOKEN>` · Organizer only. `organizer_id` i
 }
 ```
 
-`201 Created` → `message: "Event created successfully"`, `data` = the event (`id`, `title`, `description`, `category`, `date`, `location`, `total_seats`, `available_seats`, `price: "1500.00"`, `organizer_id`, `created_at`, `updated_at`).
+`201 Created`:
 
-Errors: `400` · `401` · `403` not an organizer
+```json
+{
+  "success": true,
+  "message": "Event created successfully",
+  "data": {
+    "id": 1,
+    "title": "TypeScript Advanced Architecture",
+    "description": "Deep dive into enterprise TS patterns and modular design.",
+    "category": "tech",
+    "date": "2026-12-10T10:00:00.000Z",
+    "location": "Dhaka Tech Hub",
+    "total_seats": 50,
+    "available_seats": 50,
+    "price": "1500.00",
+    "organizer_id": 1,
+    "created_at": "2026-11-15T10:30:00.000Z",
+    "updated_at": "2026-11-15T10:30:00.000Z"
+  }
+}
+```
+
+Errors: `400` validation · `401` missing/invalid token · `403` caller is not an organizer
 
 ### 4. Get All Events — `GET /api/v1/events` or `GET /api/v1/events?search=TypeScript`
 
-Public. `search` is a case-insensitive partial match (`ILIKE`) on `title` or `description`. Newest first. An empty result is `200` with `"data": []`.
+Public. `search` (optional) is a case-insensitive partial match (`ILIKE`) on `title` or `description`. Newest first. An empty result is `200` with `"data": []`.
 
-`200 OK` → `message: "Events retrieved successfully"`, `data` = array of events.
+`200 OK`:
+
+```json
+{
+  "success": true,
+  "message": "Events retrieved successfully",
+  "data": [
+    {
+      "id": 1,
+      "title": "TypeScript Advanced Architecture",
+      "description": "Deep dive into enterprise TS patterns and modular design.",
+      "category": "tech",
+      "date": "2026-12-10T10:00:00.000Z",
+      "location": "Dhaka Tech Hub",
+      "total_seats": 50,
+      "available_seats": 50,
+      "price": "1500.00",
+      "organizer_id": 1,
+      "created_at": "2026-11-15T10:30:00.000Z",
+      "updated_at": "2026-11-15T10:30:00.000Z"
+    }
+  ]
+}
+```
 
 ### 5. Get Single Event — `GET /api/v1/events/:id`
 
-Public. `200 OK` → `message: "Event retrieved successfully"`; the event plus an `organizer` object:
+Public. Returns the event plus an `organizer` object.
+
+`200 OK`:
 
 ```json
-"organizer": { "id": 1, "name": "Sarah Connor", "email": "sarah@eventhive.com" }
+{
+  "success": true,
+  "message": "Event retrieved successfully",
+  "data": {
+    "id": 1,
+    "title": "TypeScript Advanced Architecture",
+    "description": "Deep dive into enterprise TS patterns and modular design.",
+    "category": "tech",
+    "date": "2026-12-10T10:00:00.000Z",
+    "location": "Dhaka Tech Hub",
+    "total_seats": 50,
+    "available_seats": 50,
+    "price": "1500.00",
+    "organizer_id": 1,
+    "organizer": { "id": 1, "name": "Sarah Connor", "email": "sarah@eventhive.com" },
+    "created_at": "2026-11-15T10:30:00.000Z",
+    "updated_at": "2026-11-15T10:30:00.000Z"
+  }
+}
 ```
 
 Errors: `400` invalid id · `404` event not found
 
 ### 6. Update Event — `PATCH /api/v1/events/:id`
 
-Organizer who owns the event. Updatable: `title`, `description`, `category`, `date`, `location`, `total_seats`, `price` (at least one). Only the supplied fields change.
+Organizer who owns the event. Header: `Authorization: Bearer <JWT_TOKEN>`.
+Updatable: `title`, `description`, `category`, `date`, `location`, `total_seats`, `price` (at least one). Only the supplied fields change.
+
+Request:
 
 ```json
 { "title": "TypeScript Masterclass", "total_seats": 60 }
@@ -271,20 +388,49 @@ Organizer who owns the event. Updatable: `title`, `description`, `category`, `da
 
 Seat rule: when `total_seats` is sent, `available_seats = new_total_seats − confirmed tickets sold`; if that is negative → `400`. Without `total_seats`, `available_seats` is unchanged. A price change only affects future bookings.
 
-`200 OK` → `message: "Event updated successfully"`.
-Errors: `400` · `401` · `403` not the owner · `404`
+`200 OK` (example assumes no tickets sold yet):
+
+```json
+{
+  "success": true,
+  "message": "Event updated successfully",
+  "data": {
+    "id": 1,
+    "title": "TypeScript Masterclass",
+    "description": "Deep dive into enterprise TS patterns and modular design.",
+    "category": "tech",
+    "date": "2026-12-10T10:00:00.000Z",
+    "location": "Dhaka Tech Hub",
+    "total_seats": 60,
+    "available_seats": 60,
+    "price": "1500.00",
+    "organizer_id": 1,
+    "created_at": "2026-11-15T10:30:00.000Z",
+    "updated_at": "2026-11-15T11:00:00.000Z"
+  }
+}
+```
+
+Errors: `400` validation / empty body / `total_seats` below tickets sold · `401` · `403` not the owner · `404` event not found
 
 ### 7. Delete Event — `DELETE /api/v1/events/:id`
 
-Organizer who owns the event. Blocked with `400` if the event has any `confirmed` booking; otherwise deleted (cancelled bookings are removed by cascade).
+Organizer who owns the event. Header: `Authorization: Bearer <JWT_TOKEN>`.
+Blocked with `400` if the event has any `confirmed` booking; otherwise deleted (cancelled bookings are removed by cascade).
+
+`200 OK`:
 
 ```json
 { "success": true, "message": "Event deleted successfully", "data": null }
 ```
 
-Errors: `400` has confirmed bookings · `401` · `403` · `404`
+Errors: `400` event has confirmed bookings · `401` · `403` not the owner · `404` event not found
 
 ### 8. Book Tickets — `POST /api/v1/bookings`
+
+Any authenticated user (attendee or organizer). Header: `Authorization: Bearer <JWT_TOKEN>`.
+
+Request:
 
 ```json
 { "event_id": 1, "tickets_booked": 2 }
@@ -299,42 +445,108 @@ Rules, in order: event exists (`404`) → caller is not the event's organizer (`
   "success": true,
   "message": "Tickets booked successfully",
   "data": {
-    "id": 1, "event_id": 1, "attendee_id": 2, "tickets_booked": 2,
-    "total_price": "3000.00", "status": "confirmed",
-    "created_at": "2026-11-15T11:15:00.000Z", "updated_at": "2026-11-15T11:15:00.000Z"
+    "id": 1,
+    "event_id": 1,
+    "attendee_id": 2,
+    "tickets_booked": 2,
+    "total_price": "3000.00",
+    "status": "confirmed",
+    "created_at": "2026-11-15T11:15:00.000Z",
+    "updated_at": "2026-11-15T11:15:00.000Z"
   }
 }
 ```
 
+Errors: `400` validation / insufficient seats / event already passed · `401` · `403` organizer booking own event · `404` event not found
+
 ### 9. Get My Bookings — `GET /api/v1/bookings`
 
-Returns only the caller's bookings, newest first, each with a nested `event` (`id`, `title`, `date`, `location`). An empty list is `200` with `"data": []`.
+Any authenticated user. Returns only the caller's bookings, newest first, each with a nested `event`. An empty list is `200` with `"data": []`.
+
+`200 OK`:
+
+```json
+{
+  "success": true,
+  "message": "Bookings retrieved successfully",
+  "data": [
+    {
+      "id": 1,
+      "event": {
+        "id": 1,
+        "title": "TypeScript Masterclass",
+        "date": "2026-12-10T10:00:00.000Z",
+        "location": "Dhaka Tech Hub"
+      },
+      "tickets_booked": 2,
+      "total_price": "3000.00",
+      "status": "confirmed",
+      "created_at": "2026-11-15T11:15:00.000Z"
+    }
+  ]
+}
+```
+
+Errors: `401` missing/invalid token
 
 ### 10. Cancel Booking — `PATCH /api/v1/bookings/:id/cancel`
 
+Any authenticated user who owns the booking. Header: `Authorization: Bearer <JWT_TOKEN>`.
+
 Rules, in order: booking exists (`404`) → belongs to the caller (`403`) → not already cancelled (`409`) → event has not started (`400`) → status set to `cancelled` and `tickets_booked` returned to the event's `available_seats`.
 
-`200 OK` → `message: "Booking cancelled successfully"`, `data` = the booking with `status: "cancelled"`.
+`200 OK`:
+
+```json
+{
+  "success": true,
+  "message": "Booking cancelled successfully",
+  "data": {
+    "id": 1,
+    "event_id": 1,
+    "attendee_id": 2,
+    "tickets_booked": 2,
+    "total_price": "3000.00",
+    "status": "cancelled",
+    "created_at": "2026-11-15T11:15:00.000Z",
+    "updated_at": "2026-11-15T12:00:00.000Z"
+  }
+}
+```
+
+Errors: `400` invalid id / event already started · `401` · `403` booking belongs to another user · `404` booking not found · `409` already cancelled
 
 ---
 
 ## ☁️ Deployment
 
-1. **Database** – create a free PostgreSQL database on **NeonDB** (or Supabase / Aiven) and run `schema.sql` on it (`psql "<connection-string>" -f schema.sql`).
-2. **Backend (Render)** – New → Web Service → connect the GitHub repo:
-   - Build command: `npm install && npm run build`
-   - Start command: `npm start`
-   - Environment: `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN` (`PORT` is set by Render)
-3. Open the live URL in an incognito window and call `GET /api/v1/events` to confirm it works.
+The live API is deployed on **Vercel** and the database is hosted on **NeonDB**.
 
-## 🎤 Technical Interview Video
+1. **Database** – create a free PostgreSQL database on **NeonDB** (or Supabase / Aiven) and create the tables:
+   ```bash
+   psql "<direct-connection-string>" -f schema.sql
+   ```
+   (or run `npm run db:init` locally with `DATABASE_URL` pointing to the Neon database).
+2. **Backend (Vercel)** – import the GitHub repository as a new Vercel project and add these **Environment Variables**:
+   - `DATABASE_URL` (direct connection string)
+   - `DATABASE_URL_POOLED` (Neon `-pooler` connection string, recommended for serverless)
+   - `JWT_SECRET`
+   - `JWT_EXPIRES_IN` (e.g. `7d`)
+3. Deploy, then open the live URL in an incognito window and call `GET /api/v1/events` to confirm it returns `200`.
 
-📹 **Links:**
+> Alternative: on **Render** use *Build command* `npm install && npm run build` and *Start command* `npm start` (`PORT` is provided by Render).
 
-| Interview | Topic | Video Link |
-|---|---|---|
-| Interview Video 1 | SQL Injection & Parameterized Queries | [https://drive.google.com/file/d/1qpD8q7LDusC6fJGhVn_ib_SHM-j3rS96/view?usp=sharing](https://drive.google.com/file/d/1qpD8q7LDusC6fJGhVn_ib_SHM-j3rS96/view?usp=sharing) |
-| Interview Video 2 | Database Connection Pooling | [https://drive.google.com/file/d/1szAbtD22sOx0qwvaqmajRX2iBLmyBObs/view?usp=sharing](https://drive.google.com/file/d/1szAbtD22sOx0qwvaqmajRX2iBLmyBObs/view?usp=sharing) |
+## 🧪 Testing
+
+The smoke test exercises all 10 endpoints end to end: success paths, validation errors, auth errors (missing, garbage, wrong-secret and tampered tokens), role and ownership rules, exact response shapes, seat inventory, past-event rules, cascade delete and a concurrent "last seat" race. It also cleans up the test data it can remove through the API.
+
+```bash
+# Local server running on port 5000
+npm run test:smoke
+
+# Against any other server, e.g. the live deployment
+BASE_URL=https://eventive-api-backend.vercel.app npm run test:smoke
+```
 
 ## 📄 License
 
