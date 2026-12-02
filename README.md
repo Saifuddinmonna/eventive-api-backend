@@ -6,7 +6,8 @@
 | :-- | :-- |
 | **Live API** | [https://eventive-api-backend.vercel.app](https://eventive-api-backend.vercel.app) |
 | **GitHub Repo** | [https://github.com/Saifuddinmonna/eventive-api-backend](https://github.com/Saifuddinmonna/eventive-api-backend) |
-| **Interview Video** | [Watch Interview Video](https://drive.google.com/...) |
+| **Interview Video 1** | 1 [SQL Injection & Parameterized Queries](https://drive.google.com/file/d/1qpD8q7LDusC6fJGhVn_ib_SHM-j3rS96/view?usp=sharing) |
+| **Interview Video 2** | 1 [Database Connection Pooling](https://drive.google.com/file/d/1szAbtD22sOx0qwvaqmajRX2iBLmyBObs/view?usp=sharing) |
 
 Base path of every endpoint: **`/api/v1`**
 
@@ -328,7 +329,12 @@ Rules, in order: booking exists (`404`) → belongs to the caller (`403`) → no
 
 ## 🎤 Technical Interview Video
 
-📹 **Link:** _add your Google Drive / YouTube (Unlisted) link here_
+📹 **Links:**
+
+| Interview | Topic | Video Link |
+|---|---|---|
+| Interview Video 1 | SQL Injection & Parameterized Queries | [Watch Video 1](https://drive.google.com/file/d/1qpD8q7LDusC6fJGhVn_ib_SHM-j3rS96/view?usp=sharing) |
+| Interview Video 2 | Database Connection Pooling | [Watch Video 2](https://drive.google.com/file/d/1szAbtD22sOx0qwvaqmajRX2iBLmyBObs/view?usp=sharing) |
 
 ## 📄 License
 
