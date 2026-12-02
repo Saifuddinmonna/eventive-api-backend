@@ -1,17 +1,11 @@
--- =====================================================================
--- EventHive – PostgreSQL schema
--- Run once on an empty database:  psql "$DATABASE_URL" -f schema.sql
--- (or: npm run db:init)
--- =====================================================================
-
--- ---------------------------------------------------------------------
--- 1. users
--- ---------------------------------------------------------------------
+-- Database table definitions
+-- Users table
 CREATE TABLE IF NOT EXISTS users (
   id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   name        VARCHAR(100) NOT NULL,
   email       VARCHAR(255) NOT NULL,
-  password    TEXT         NOT NULL,                       -- bcrypt hash, never returned by the API
+  -- Bcrypt hash rakha
+  password    TEXT         NOT NULL,
   role        VARCHAR(20)  NOT NULL DEFAULT 'attendee',
   created_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
   updated_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
@@ -21,12 +15,10 @@ CREATE TABLE IF NOT EXISTS users (
   CONSTRAINT users_role_check      CHECK (role IN ('attendee', 'organizer'))
 );
 
--- Emails are unique regardless of letter case (Sarah@x.com == sarah@x.com).
+-- Case insensitive email
 CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_key ON users (LOWER(email));
 
--- ---------------------------------------------------------------------
--- 2. events
--- ---------------------------------------------------------------------
+-- Events table
 CREATE TABLE IF NOT EXISTS events (
   id               INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   title            VARCHAR(255)  NOT NULL,
@@ -50,20 +42,18 @@ CREATE TABLE IF NOT EXISTS events (
   CONSTRAINT events_price_non_negative    CHECK (price >= 0)
 );
 
+-- Faster event lookup
 CREATE INDEX IF NOT EXISTS idx_events_organizer_id ON events (organizer_id);
 CREATE INDEX IF NOT EXISTS idx_events_created_at   ON events (created_at DESC);
 
--- ---------------------------------------------------------------------
--- 3. bookings
---    Deleting an event removes its (cancelled) bookings via ON DELETE CASCADE.
---    The API refuses to delete an event that still has confirmed bookings.
--- ---------------------------------------------------------------------
+-- Bookings table
 CREATE TABLE IF NOT EXISTS bookings (
   id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   event_id        INTEGER       NOT NULL REFERENCES events (id) ON DELETE CASCADE,
   attendee_id     INTEGER       NOT NULL REFERENCES users (id),
   tickets_booked  INTEGER       NOT NULL,
-  total_price     NUMERIC(20,2) NOT NULL,                  -- tickets_booked * event.price at booking time
+  -- Price at booking
+  total_price     NUMERIC(20,2) NOT NULL,
   status          VARCHAR(20)   NOT NULL DEFAULT 'confirmed',
   created_at      TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
   updated_at      TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
@@ -73,5 +63,6 @@ CREATE TABLE IF NOT EXISTS bookings (
   CONSTRAINT bookings_status_check        CHECK (status IN ('confirmed', 'cancelled'))
 );
 
+-- Faster booking lookup
 CREATE INDEX IF NOT EXISTS idx_bookings_attendee_created ON bookings (attendee_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_bookings_event_status     ON bookings (event_id, status);
