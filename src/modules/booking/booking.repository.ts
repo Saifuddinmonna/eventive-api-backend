@@ -1,4 +1,4 @@
-// Bookings table queries
+// Bookings table queries akhane theke suro 
 import { pool, type Queryable } from "../../config/db";
 import type { Booking, BookingWithEventRow } from "./booking.types";
 
