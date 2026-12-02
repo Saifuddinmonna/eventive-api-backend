@@ -4,9 +4,9 @@
 
 | | |
 | :-- | :-- |
-| **Live API** | `amar vercel.app .com akhono painai dibo` ← *add your deployed URL* |
-| **GitHub Repo** | `https://github.com/YOUR-USERNAME/eventhive-api` ← *add your repo URL* |
-| **Interview Video** | `https://drive.google.com/...` or `https://youtu.be/...` ← *add your video link* |
+| **Live API** | `https://eventive-api-backend.vercel.app`  |
+| **GitHub Repo** | `https://github.com/Saifuddinmonna/eventive-api-backend` |
+| **Interview Video** | `https://drive.google.com/...`  |
 
 Base path of every endpoint: **`/api/v1`**
 
