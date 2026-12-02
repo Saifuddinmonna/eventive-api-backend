@@ -3,7 +3,7 @@ export interface FieldError {
   message: string;
 }
 
-/** Operational error that the centralized error middleware turns into a clean JSON response. */
+/** Operational error */
 export class AppError extends Error {
   public readonly statusCode: number;
   public readonly errors?: FieldError[];
