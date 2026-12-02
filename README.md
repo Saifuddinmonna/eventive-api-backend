@@ -4,7 +4,7 @@
 
 | | |
 | :-- | :-- |
-| **Live API** | `https://YOUR-APP.onrender.com` ← *add your deployed URL* |
+| **Live API** | `amar vercel.app .com akhono painai dibo` ← *add your deployed URL* |
 | **GitHub Repo** | `https://github.com/YOUR-USERNAME/eventhive-api` ← *add your repo URL* |
 | **Interview Video** | `https://drive.google.com/...` or `https://youtu.be/...` ← *add your video link* |
 
@@ -108,10 +108,13 @@ npm start
 
 ```env
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/eventhive
+DATABASE_URL_POOLED=
 JWT_SECRET=change_this_to_a_long_random_secret
 JWT_EXPIRES_IN=7d
 PORT=5000
 ```
+
+`DATABASE_URL` (direct connection) is required and is used for `npm run db:init`. `DATABASE_URL_POOLED` is optional: with Neon, put the `-pooler` connection string there and the API will use it at runtime; when it is empty the API uses `DATABASE_URL`.
 
 ### Run the end-to-end smoke test
 
